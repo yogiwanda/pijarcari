@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PijarCari</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <button type="button" class="brand" id="brandHome">
+        <span class="brand-dot blue"></span>
+        <span class="brand-dot orange"></span>
+        <span class="brand-name">PijarCari</span>
+      </button>
+
+      <nav class="nav-links" role="tablist" aria-label="Navigasi">
+        <button class="nav-link active" data-tab="search" role="tab" aria-selected="true">Pencarian</button>
+        <button class="nav-link" data-tab="evaluation" role="tab" aria-selected="false">Evaluasi</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main">
+    <!-- TAB 1: PENCARIAN -->
+    <section id="tab-search" class="tab-panel active">
+      <div id="searchShell" class="search-shell is-home">
+        <div class="hero-copy">
+          <h1>PijarCari</h1>
+          <p>Artikel edukasi kesehatan mental &amp; psikologi</p>
+        </div>
+
+        <form id="searchForm" class="search-form" autocomplete="off">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="queryInput"
+            placeholder="Cari topik kesehatan mental..."
+            aria-label="Kata kunci pencarian"
+            autofocus
+          />
+          <button type="button" id="clearBtn" class="clear-btn hidden" title="Bersihkan" aria-label="Bersihkan">&times;</button>
+          <button type="submit" class="search-btn">Cari</button>
+        </form>
+
+        <div class="options-row">
+          <select id="viewSelect" aria-label="Algoritma">
+            <option value="both" selected>TF-IDF vs BM25</option>
+            <option value="bm25">Okapi BM25</option>
+            <option value="tfidf">TF-IDF VSM</option>
+          </select>
+
+          <select id="kindSelect" aria-label="Jenis dokumen">
+            <option value="all" selected>Semua jenis</option>
+            <option value="artikel">Artikel</option>
+            <option value="curhat">Curhat</option>
+          </select>
+
+          <select id="topKSelect" aria-label="Jumlah hasil">
+            <option value="5" selected>5 hasil</option>
+            <option value="10">10 hasil</option>
+            <option value="15">15 hasil</option>
+          </select>
+
+          <button type="button" id="toggleTuningBtn" class="opt-link" aria-expanded="false">
+            BM25 (<span id="tuningSummary">1.5 / 0.75</span>)
+          </button>
+        </div>
+
+        <div id="tuningPanel" class="tuning-panel hidden">
+          <div class="tuning-row">
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="k1Slider">k1</label>
+                <span id="k1Value">1.50</span>
+              </div>
+              <input type="range" id="k1Slider" min="0.5" max="3.0" step="0.1" value="1.5" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="bSlider">b</label>
+                <span id="bValue">0.75</span>
+              </div>
+              <input type="range" id="bSlider" min="0.0" max="1.0" step="0.05" value="0.75" />
+            </div>
+            <button type="button" id="resetTuningBtn" class="reset-btn">Reset</button>
+          </div>
+        </div>
+
+        <p class="disclaimer">Artikel edukasi, bukan pengganti konsultasi profesional</p>
+      </div>
+
+      <div id="crisisBanner" class="crisis-banner hidden" role="alert">
+        Jika Anda atau orang terdekat sedang dalam krisis, segera hubungi layanan kesehatan jiwa terdekat atau telepon <strong>119</strong>.
+      </div>
+
+      <div id="resultsArea" class="results-area hidden">
+        <div class="meta-strip" id="metaStrip"></div>
+
+        <div id="resultsGrid" class="results-grid mode-both">
+          <section class="algo-col" id="colTfidf">
+            <div class="col-head head-tfidf">
+              <h2>TF-IDF VSM</h2>
+              <span class="col-meta" id="metaTfidf"></span>
+            </div>
+            <div class="results-list" id="listTfidf"></div>
+          </section>
+
+          <section class="algo-col" id="colBm25">
+            <div class="col-head head-bm25">
+              <h2>Okapi BM25</h2>
+              <span class="col-meta" id="metaBm25"></span>
+            </div>
+            <div class="results-list" id="listBm25"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVALUASI -->
+    <section id="tab-evaluation" class="tab-panel">
+      <div class="kpi-row" id="kpiGrid"></div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h2>Ringkasan Metrik</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="clean-table" id="summaryTable">
+            <thead>
+              <tr>
+                <th>Algoritma</th>
+                <th>P@5</th>
+                <th>P@10</th>
+                <th>R@10</th>
+                <th>F1@10</th>
+                <th>MAP</th>
+                <th>nDCG@10</th>
+                <th>ms</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h2>Per Kueri</h2>
+          <span class="muted">Klik baris untuk uji</span>
+        </div>
+        <div class="table-wrap">
+          <table class="clean-table clickable" id="perQueryTable">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Kueri</th>
+                <th>P@10</th>
+                <th>AP TF-IDF</th>
+                <th>AP BM25</th>
+                <th>Perbandingan</th>
+                <th>Unggul</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h2>Grafik</h2>
+        </div>
+        <div class="charts-grid" id="chartsGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>PijarCari · 687 artikel Pijar Psikologi</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
